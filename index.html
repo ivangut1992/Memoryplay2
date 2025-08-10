@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EmojiMemoria - Juego de Memoria</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
+        
+        :root {
+            --primary-color: #6366f1;
+            --secondary-color: #8b5cf6;
+            --success-color: #10b981;
+            --error-color: #ef4444;
+            --background-color: #f9fafb;
+            --surface-color: #ffffff;
+            --text-color: #1f2937;
+            --text-secondary: #6b7280;
+            --border-color: #e5e7eb;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        [data-theme="dark"] {
+            --background-color: #111827;
+            --surface-color: #1f2937;
+            --text-color: #f9fafb;
+            --text-secondary: #9ca3af;
+            --border-color: #374151;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            background-color: var(--background-color);
+            color: var(--text-color);
+            transition: background-color 0.3s, color 0.3s;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            width: 100%;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 0;
+            margin-bottom: 20px;
+        }
+
+        .logo {
+            font-size: 28px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .theme-toggle {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: var(--text-color);
+            padding: 8px;
+            border-radius: 50%;
+            transition: background-color 0.3s;
+        }
+
+        .theme-toggle:hover {
+            background-color: var(--border-color);
+        }
+
+        .page {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            flex-grow: 1;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        .page.active {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .welcome-emojis {
+            font-size: 60px;
+            margin-bottom: 30px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+            max-width: 600px;
+        }
+
+        h1 {
+            font-size: 36px;
+            margin-bottom: 20px;
+            text-align: center;
+            color: var(--primary-color);
+            font-weight: 700;
+        }
+
+        h2 {
+            font-size: 28px;
+            margin-bottom: 20px;
+            text-align: center;
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+
+        .button-group {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 30px;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .difficulty-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: var(--shadow);
+            font-family: 'Poppins', sans-serif;
+        }
+
+        button:hover {
+            background-color: var(--secondary-color);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button.secondary {
+            background-color: var(--surface-color);
+            color: var(--primary-color);
+            border: 2px solid var(--primary-color);
+        }
+
+        button.secondary:hover {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        button.selected {
+            background-color: var(--secondary-color);
+            box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.3);
+        }
+
+        .shuffle-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .game-container {
+            width: 100%;
+            max-width: 800px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .target-emoji-box {
+            width: 120px;
+            height: 120px;
+            background-color: var(--surface-color);
+            border: 3px solid var(--primary-color);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 30px;
+            font-size: 60px;
+            box-shadow: var(--shadow-lg);
+            transition: all 0.3s;
+        }
+
+        .emoji-grid {
+            display: grid;
+            gap: 15px;
+            width: 100%;
+            margin-bottom: 30px;
+        }
+
+        .emoji-grid.easy {
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(2, 1fr);
+        }
+
+        .emoji-grid.medium {
+            grid-template-columns: repeat(4, 1fr);
+            grid-template-rows: repeat(2, 1fr);
+        }
+
+        .emoji-grid.hard {
+            grid-template-columns: repeat(5, 1fr);
+            grid-template-rows: repeat(2, 1fr);
+        }
+
+        .emoji-box {
+            aspect-ratio: 1;
+            background-color: var(--surface-color);
+            border: 2px solid var(--border-color);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 65px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: var(--shadow);
+            position: relative;
+            overflow: hidden;
+            font-weight: 500;
+            padding: 5px;
+        }
+
+        .emoji-box:hover {
+            transform: scale(1.05);
+            box-shadow: var(--shadow-lg);
+            border-color: var(--primary-color);
+        }
+
+        .emoji-box.flipped {
+            background-color: var(--primary-color);
+            color: white;
+            font-size: 42px;
+            font-weight: 600;
+        }
+
+        .emoji-box.correct {
+            background-color: var(--success-color);
+            animation: pulse 0.5s;
+            border-color: var(--success-color);
+            color: white;
+        }
+
+        .emoji-box.incorrect {
+            background-color: var(--error-color);
+            animation: shake 0.5s;
+            border-color: var(--error-color);
+            color: white;
+        }
+
+        .emoji-box.selected {
+            border: 3px solid var(--secondary-color);
+            box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.3);
+            transform: scale(1.05);
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        .timer {
+            font-size: 24px;
+            margin-bottom: 20px;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .results-container {
+            background-color: var(--surface-color);
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: var(--shadow-lg);
+            text-align: center;
+            max-width: 500px;
+            width: 100%;
+        }
+
+        .result-item {
+            margin: 20px 0;
+            font-size: 20px;
+        }
+
+        .result-value {
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            background-color: var(--primary-color);
+            position: absolute;
+            animation: confetti-fall 3s linear forwards;
+        }
+
+        @keyframes confetti-fall {
+            to {
+                transform: translateY(100vh) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .difficulty-buttons, .shuffle-buttons {
+                flex-direction: column;
+                width: 100%;
+                max-width: 300px;
+            }
+
+            button {
+                width: 100%;
+            }
+
+            .emoji-grid.easy {
+                grid-template-columns: repeat(2, 1fr);
+                grid-template-rows: repeat(3, 1fr);
+            }
+
+            .emoji-grid.medium {
+                grid-template-columns: repeat(2, 1fr);
+                grid-template-rows: repeat(4, 1fr);
+            }
+
+            .emoji-grid.hard {
+                grid-template-columns: repeat(2, 1fr);
+                grid-template-rows: repeat(5, 1fr);
+            }
+
+            .welcome-emojis {
+                font-size: 40px;
+            }
+            
+            .emoji-box {
+                font-size: 45px;
+            }
+            
+            .emoji-box.flipped {
+                font-size: 32px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">
+                <span>🧠</span>
+                <span>EmojiMemoria</span>
+            </div>
+            <button class="theme-toggle" id="theme-toggle">🌙</button>
+        </header>
+
+        <!-- Main Page -->
+        <div class="page active" id="main-page">
+            <div class="welcome-emojis" id="welcome-emojis"></div>
+            <h1>¡Bienvenido a EmojiMemoria!</h1>
+            <p style="margin-bottom: 30px; text-align: center; max-width: 600px; color: var(--text-secondary);">
+                Pon a prueba tu memoria con este divertido juego de emojis. Selecciona la dificultad, 
+                elige si quieres mezclar las casillas y ¡comienza a jugar!
+            </p>
+            
+            <div class="difficulty-buttons">
+                <button class="difficulty-btn" data-difficulty="easy">Fácil</button>
+                <button class="difficulty-btn" data-difficulty="medium">Medio</button>
+                <button class="difficulty-btn" data-difficulty="hard">Difícil</button>
+            </div>
+            
+            <div class="shuffle-buttons">
+                <button class="shuffle-btn" data-shuffle="false">No mezclar</button>
+                <button class="shuffle-btn" data-shuffle="true">Mezclar</button>
+            </div>
+            
+            <div class="button-group">
+                <button id="start-game-btn">Comenzar Juego</button>
+            </div>
+        </div>
+
+        <!-- Game Page -->
+        <div class="page" id="game-page">
+            <div class="game-container">
+                <h2>Encuentra el emoji</h2>
+                <div class="timer" id="timer">Tiempo: 0s</div>
+                
+                <div class="target-emoji-box" id="target-emoji"></div>
+                
+                <div class="emoji-grid" id="emoji-grid"></div>
+                
+                <div class="button-group">
+                    <button id="start-memorization-btn">Comenzar Memorización</button>
+                    <button id="back-to-main-btn" class="secondary">Volver al Inicio</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Page -->
+        <div class="page" id="results-page">
+            <div class="results-container">
+                <h2>¡Juego Terminado!</h2>
+                <div class="result-item">
+                    <div>Errores: <span class="result-value" id="errors-count">0</span></div>
+                </div>
+                <div class="result-item">
+                    <div>Tiempo: <span class="result-value" id="final-time">0s</span></div>
+                </div>
+                
+                <div class="button-group">
+                    <button id="play-again-btn">Jugar de Nuevo</button>
+                    <button id="back-to-main-from-results-btn" class="secondary">Volver al Inicio</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Extensive list of emojis
+        const allEmojis = [
+            '😀', '😃', '😄', '😁', '😆', '😅', '😂', '🤣', '😊', '😇',
+            '🙂', '🙃', '😉', '😌', '😍', '🥰', '😘', '😗', '😙', '😚',
+            '😋', '😛', '😝', '😜', '🤪', '🤨', '🧐', '🤓', '😎', '🤩',
+            '🥳', '😏', '😒', '😞', '😔', '😟', '😕', '🙁', '☹️', '😣',
+            '😖', '😫', '😩', '🥺', '😢', '😭', '😤', '😠', '😡', '🤬',
+            '🤯', '😳', '🥵', '🥶', '😱', '😨', '😰', '😥', '😓', '🤗',
+            '🤔', '🤭', '🤫', '🤥', '😶', '😐', '😑', '😬', '🙄', '😯',
+            '😦', '😧', '😮', '😲', '🥱', '😴', '🤤', '😪', '😵', '🤐',
+            '🥴', '🤢', '🤮', '🤧', '😷', '🤒', '🤕', '🤑', '🤠', '😈',
+            '👿', '👹', '👺', '🤡', '💩', '👻', '💀', '☠️', '👽', '👾',
+            '🤖', '🎃', '😺', '😸', '😹', '😻', '😼', '😽', '🙀', '😿',
+            '😾', '👋', '🤚', '🖐', '✋', '🖖', '👌', '🤌', '🤏', '✌️',
+            '🤞', '🤟', '🤘', '🤙', '👈', '👉', '👆', '🖕', '👇', '☝️',
+            '👍', '👎', '✊', '👊', '🤛', '🤜', '👏', '🙌', '👐', '🤲',
+            '🤝', '🙏', '✍️', '💅', '🤳', '💪', '🦾', '🦵', '🦿', '🦶',
+            '👣', '👂', '🦻', '👃', '🧠', '🫀', '🫁', '🦷', '🦴', '👀',
+            '👁️', '👅', '👄', '👶', '🧒', '👦', '👧', '🧑', '👱', '👨',
+            '🧔', '👨‍🦰', '👨‍🦱', '👨‍🦲', '👨‍🦳', '👩', '👩‍🦰', '👩‍🦱', '👩‍🦲', '👩‍🦳',
+            '👱‍♀️', '👱‍♂️', '🧓', '👴', '👵', '🙍', '🙍‍♂️', '🙍‍♀️', '🙎', '🙎‍♂️',
+            '🙎‍♀️', '🙅', '🙅‍♂️', '🙅‍♀️', '🙆', '🙆‍♂️', '🙆‍♀️', '💁', '💁‍♂️', '💁‍♀️',
+            '🙋', '🙋‍♂️', '🙋‍♀️', '🧏', '🧏‍♂️', '🧏‍♀️', '🙇', '🙇‍♂️', '🙇‍♀️', '🤦',
+            '🤦‍♂️', '🤦‍♀️', '🤷', '🤷‍♂️', '🤷‍♀️', '🧑‍⚕️', '👨‍⚕️', '👩‍⚕️', '🧑‍🎓', '👨‍🎓',
+            '👩‍🎓', '🧑‍🏫', '👨‍🏫', '👩‍🏫', '🧑‍⚖️', '👨‍⚖️', '👩‍⚖️', '🧑‍🌾', '👨‍🌾', '👩‍🌾',
+            '🧑‍🍳', '👨‍🍳', '👩‍🍳', '🧑‍🔧', '👨‍🔧', '👩‍🔧', '🧑‍🏭', '👨‍🏭', '👩‍🏭', '🧑‍💼',
+            '👨‍💼', '👩‍💼', '🧑‍🔬', '👨‍🔬', '👩‍🔬', '🧑‍💻', '👨‍💻', '👩‍💻', '🧑‍🎤', '👨‍🎤',
+            '👩‍🎤', '🧑‍🎨', '👨‍🎨', '👩‍🎨', '🧑‍✈️', '👨‍✈️', '👩‍✈️', '🧑‍🚀', '👨‍🚀', '👩‍🚀',
+            '🧑‍🚒', '👨‍🚒', '👩‍🚒', '👮', '👮‍♂️', '👮‍♀️', '🕵️', '🕵️‍♂️', '🕵️‍♀️', '💂',
+            '💂‍♂️', '💂‍♀️', '🥷', '👷', '👷‍♂️', '👷‍♀️', '🤴', '👸', '👳', '👳‍♂️',
+            '👳‍♀️', '👲', '🧕', '🤵', '🤵‍♂️', '🤵‍♀️', '👰', '👰‍♂️', '👰‍♀️', '🤰',
+            '🤱', '👩‍🍼', '👨‍🍼', '🧑‍🍼', '👼', '🎅', '🤶', '🧑‍🎄', '🦸', '🦸‍♂️',
+            '🦸‍♀️', '🦹', '🦹‍♂️', '🦹‍♀️', '🧙', '🧙‍♂️', '🧙‍♀️', '🧚', '🧚‍♂️', '🧚‍♀️',
+            '🧛', '🧛‍♂️', '🧛‍♀️', '🧜', '🧜‍♂️', '🧜‍♀️', '🧝', '🧝‍♂️', '🧝‍♀️', '🧞',
+            '🧞‍♂️', '🧞‍♀️', '🧟', '🧟‍♂️', '🧟‍♀️', '💆', '💆‍♂️', '💆‍♀️', '💇', '💇‍♂️',
+            '💇‍♀️', '🚶', '🚶‍♂️', '🚶‍♀️', '🧍', '🧍‍♂️', '🧍‍♀️', '🧎', '🧎‍♂️', '🧎‍♀️',
+            '🏃', '🏃‍♂️', '🏃‍♀️', '🧑‍🦯', '👨‍🦯', '👩‍🦯', '🧑‍🦼', '👨‍🦼', '👩‍🦼', '🧑‍🦽',
+            '👨‍🦽', '👩‍🦽', '🕺', '💃', '🕴', '👯', '👯‍♂️', '👯‍♀️', '🧖', '🧖‍♂️',
+            '🧖‍♀️', '🧗', '🧗‍♂️', '🧗‍♀️', '🤺', '🏇', '⛷', '🏂', '🏌️', '🏌️‍♂️',
+            '🏌️‍♀️', '🏄', '🏄‍♂️', '🏄‍♀️', '🚣', '🚣‍♂️', '🚣‍♀️', '🏊', '🏊‍♂️', '🏊‍♀️',
+            '⛹️', '⛹️‍♂️', '⛹️‍♀️', '🏋️', '🏋️‍♂️', '🏋️‍♀️', '🚴', '🚴‍♂️', '🚴‍♀️', '🚵',
+            '🚵‍♂️', '🚵‍♀️', '🤸', '🤸‍♂️', '🤸‍♀️', '🤼', '🤼‍♂️', '🤼‍♀️', '🤽', '🤽‍♂️',
+            '🤽‍♀️', '🤾', '🤾‍♂️', '🤾‍♀️', '🤹', '🤹‍♂️', '🤹‍♀️', '🧘', '🧘‍♂️', '🧘‍♀️',
+            '🛀', '🛌', '🧑‍🤝‍🧑', '👭', '👫', '👬', '💏', '👩‍❤️‍💋‍👨', '👨‍❤️‍💋‍👨', '👩‍❤️‍💋‍👩',
+            '💑', '👩‍❤️‍👨', '👨‍❤️‍👨', '👩‍❤️‍👩', '👪', '👨‍👩‍👦', '👨‍👩‍👧', '👨‍👩‍👧‍👦', '👨‍👩‍👦‍👦', '👨‍👩‍👧‍👧',
+            '👨‍👨‍👦', '👨‍👨‍👧', '👨‍👨‍👧‍👦', '👨‍👨‍👦‍👦', '👨‍👨‍👧‍👧', '👩‍👩‍👦', '👩‍👩‍👧', '👩‍👩‍👧‍👦', '👩‍👩‍👦‍👦', '👩‍👩‍👧‍👧',
+            '👨‍👦', '👨‍👦‍👦', '👨‍👧', '👨‍👧‍👧', '👩‍👦', '👩‍👦‍👦', '👩‍👧', '👩‍👧‍👧', '🗣', '👤',
+            '👥', '🫂', '👣', '🦰', '🦱', '🦳', '🦲', '🐵', '🐒', '🦍',
+            '🦧', '🐶', '🐕', '🦮', '🐕‍🦺', '🐩', '🐺', '🦊', '🦝', '🐱',
+            '🐈', '🐈‍⬛', '🦁', '🐯', '🐅', '🐆', '🐴', '🐎', '🦄', '🦓',
+            '🦌', '🦬', '🐮', '🐂', '🐃', '🐄', '🐷', '🐖', '🐗', '🐽',
+            '🐏', '🐑', '🦙', '🐐', '🦘', '🦡', '🐘', '🦣', '🦛', '🦏',
+            '🐭', '🐁', '🐀', '🐹', '🐰', '🐇', '🐿️', '🦫', '🦔', '🦇',
+            '🐻', '🐻‍❄️', '🐨', '🐼', '🦥', '🦦', '🦨', '🦘', '🦡', '🐾',
+            '🦃', '🐔', '🐓', '🐣', '🐤', '🐥', '🐦', '🐧', '🕊️', '🦅',
+            '🦆', '🦢', '🦉', '🦤', '🪶', '🦩', '🦚', '🦜', '🐸', '🐊',
+            '🐢', '🦎', '🐍', '🐲', '🐉', '🦕', '🦖', '🐳', '🐋', '🐬',
+            '🐟', '🐠', '🐡', '🦈', '🐙', '🐚', '🪸', '🐌', '🦋', '🐛',
+            '🐜', '🐝', '🪲', '🐞', '🦗', '🪳', '🕷', '🕸️', '🦂', '🦟',
+            '🪰', '🪱', '🦠', '💐', '🌸', '💮', '🪷', '🏵️', '🌹', '🥀',
+            '🌺', '🌻', '🌼', '🌷', '🌱', '🪴', '🌲', '🌳', '🌴', '🌵',
+            '🌾', '🌿', '☘️', '🍀', '🍁', '🍂', '🍃', '🪹', '🪺', '🍄',
+            '🍇', '🍈', '🍉', '🍊', '🍋', '🍌', '🍍', '🥭', '🍎', '🍏',
+            '🍐', '🍑', '🍒', '🍓', '🫐', '🥝', '🍅', '🫒', '🥥', '🥑',
+            '🍆', '🥔', '🥕', '🌽', '🌶️', '🫑', '🥒', '🥬', '🥦', '🧄',
+            '🧅', '🍄', '🥜', '🫘', '🌰', '🍞', '🥐', '🥖', '🥨', '🥯',
+            '🥞', '🧇', '🧀', '🍖', '🍗', '🥩', '🥓', '🍔', '🍟', '🍕',
+            '🌭', '🥪', '🌮', '🌯', '🫔', '🥙', '🧆', '🥚', '🍳', '🧈',
+            '🥞', '🧇', '🥘', '🫕', '🍲', '🫕', '🥣', '🥗', '🍿', '🧈',
+            '🧂', '🥫', '🍱', '🍘', '🍙', '🍚', '🍛', '🍜', '🍝', '🍠',
+            '🍢', '🍣', '🍤', '🍥', '🥮', '🥟', '🥠', '🥡', '🦀', '🦞',
+            '🦐', '🦑', '🦪', '🍦', '🍧', '🍨', '🍩', '🍪', '🎂', '🍰',
+            '🧁', '🥧', '🍫', '🍬', '🍭', '🍮', '🍯', '🍼', '🥛', '☕',
+            '🍵', '🫖', '🍶', '🍺', '🍻', '🥂', '🍷', '🥃', '🍸', '🍹',
+            '🧉', '🍾', '🧊', '🥄', '🍴', '🍽️', '🥣', '🥡', '🥢', '🧂',
+            '⚽', '🏀', '🏈', '⚾', '🥎', '🎾', '🏐', '🏉', '🥏', '🎱',
+            '🪀', '🏓', '🏸', '🏒', '🏑', '🥍', '🏏', '🪃', '🥅', '⛳',
+            '🪁', '🏹', '🎣', '🤿', '🥊', '🥋', '🎽', '🛹', '🛼', '🛷',
+            '⛸️', '🥌', '🎿', '⛷️', '🏂', '🪂', '🏋️', '🏋️‍♂️', '🏋️‍♀️', '🤼',
+            '🤼‍♂️', '🤼‍♀️', '🤸', '🤸‍♂️', '🤸‍♀️', '⛹️', '⛹️‍♂️', '⛹️‍♀️', '🤺', '🤾',
+            '🤾‍♂️', '🤾‍♀️', '🏌️', '🏌️‍♂️', '🏌️‍♀️', '🏇', '🧘', '🧘‍♂️', '🧘‍♀️', '🏄',
+            '🏄‍♂️', '🏄‍♀️', '🏊', '🏊‍♂️', '🏊‍♀️', '🤽', '🤽‍♂️', '🤽‍♀️', '🚣', '🚣‍♂️',
+            '🚣‍♀️', '🧗', '🧗‍♂️', '🧗‍♀️', '🚴', '🚴‍♂️', '🚴‍♀️', '🚵', '🚵‍♂️', '🚵‍♀️',
+            '🎪', '🎭', '🎨', '🎬', '🎤', '🎧', '🎼', '🎹', '🥁', '🪘',
+            '🎷', '🎺', '🪗', '🎸', '🪕', '🎻', '🎲', '♟️', '🎯', '🎳',
+            '🎮', '🎰', '🧩', '🚗', '🚕', '🚙', '🚌', '🚎', '🏎️', '🚓',
+            '🚑', '🚒', '🚐', '🛻', '🚚', '🚛', '🚜', '🦯', '🦽', '🦼',
+            '🛴', '🚲', '🛵', '🏍️', '🛺', '🚨', '🚔', '🚍', '🚘', '🚖',
+            '🚡', '🚠', '🚟', '🚃', '🚋', '🚞', '🚝', '🚄', '🚅', '🚈',
+            '🚂', '🚆', '🚇', '🚊', '🚉', '✈️', '🛫', '🛬', '🛩️', '💺',
+            '🚁', '🚟', '🚀', '🛸', '🛶', '⛵', '🚤', '🛥️', '🛳️', '⛴️',
+            '🚢', '⚓', '⛽', '🚧', '🚦', '🚥', '🚏', '🗺️', '🗿', '🗽',
+            '🗼', '🏰', '🏯', '🏟️', '🎡', '🎢', '🎠', '⛲', '⛱️', '🏖️',
+            '🏝️', '🏜️', '🌋', '⛰️', '🏔️', '🗻', '🏕️', '⛺', '🛖', '🏠',
+            '🏡', '🏘️', '🏚️', '🏗️', '🏭', '🏢', '🏬', '🏣', '🏤', '🏥',
+            '🏦', '🏨', '🏪', '🏫', '🏩', '💒', '🏛️', '⛪', '🕌', '🕍',
+            '🛕', '🕋', '⛩️', '🛤️', '🛣️', '🗾', '🎑', '🏞️', '🌅', '🌄',
+            '🌠', '🎇', '🎆', '🌇', '🌆', '🏙️', '🌃', '🌌', '🌉', '🌁',
+            '⌚', '📱', '📲', '💻', '⌨️', '🖥️', '🖨️', '🖱️', '🖲️', '🕹️',
+            '🗜️', '💽', '💾', '💿', '📀', '📼', '📷', '📸', '📹', '🎥',
+            '📽️', '🎞️', '📞', '☎️', '📟', '📠', '📺', '📻', '🎙️', '🎚️',
+            '🎛️', '🧭', '⏱️', '⏲️', '⏰', '🕰️', '⌛', '⏳', '📡', '🔋',
+            '🔌', '💡', '🔦', '🕯️', '🪔', '🧯', '🛢️', '💸', '💵', '💴',
+            '💶', '💷', '🪙', '💰', '💳', '💎', '⚖️', '🪜', '🧰', '🪛',
+            '🔧', '🔨', '⚒️', '🛠️', '⛏️', '⚙️', '🪤', '🧱', '⛓️', '🧲',
+            '🔫', '💣', '🧨', '🪓', '🔪', '🗡️', '⚔️', '🛡️', '🚬', '⚰️',
+            '🪦', '⚱️', '🏺', '🔮', '📿', '💈', '⚗️', '🔭', '🔬', '🕳️',
+            '🩹', '🩺', '💊', '💉', '🩸', '🧬', '🦠', '🧫', '🧪', '🌡️',
+            '🧹', '🪠', '🧺', '🧻', '🚽', '🚰', '🚿', '🛁', '🛀', '🧼',
+            '🪥', '🪒', '🧽', '🪣', '🧴', '🛎️', '🔑', '🗝️', '🚪', '🪑',
+            '🛋️', '🛏️', '🛌', '🧸', '🪆', '🖼️', '🪞', '🪟', '🛍️', '🛒',
+            '🎁', '🎈', '🎏', '🎀', '🪄', '🪅', '🎊', '🎉', '🎎', '🏮',
+            '🎐', '🧧', '✉️', '📩', '📨', '📧', '💌', '📥', '📤', '📦',
+            '🏷️', '🪧', '📪', '📫', '📬', '📭', '📯', '📜', '📃', '📄',
+            '📑', '🧾', '📊', '📈', '📉', '🗒️', '🗓️', '📆', '📅', '🗑️',
+            '📇', '🗃️', '🗳️', '🗄️', '📋', '📁', '📂', '🗞️', '📰', '📓',
+            '📔', '📒', '📕', '📗', '📘', '📙', '📚', '📖', '🔖', '🧷',
+            '🔗', '📎', '🖇️', '📐', '📏', '🧮', '📌', '✂️', '🖊️', '🖋️',
+            '✒️', '🖌️', '🖍️', '📝', '✏️', '🔍', '🔎', '💼', '🔒', '🔓',
+            '❤️', '🧡', '💛', '💚', '💙', '💜', '🖤', '🤍', '🤎', '💔',
+            '❣️', '💕', '💞', '💓', '💗', '💖', '💘', '💝', '💟', '☮️',
+            '✝️', '☪️', '🕉️', '☸️', '✡️', '🔯', '🕎', '☯️', '☦️', '🛐',
+            '⛎', '♈', '♉', '♊', '♋', '♌', '♍', '♎', '♏', '♐',
+            '♑', '♒', '♓', '🆔', '⚛️', '🉑', '☢️', '☣️', '📴', '🆳',
+            '🆘', '🆙', '🆒', '🆕', '🆖', '📶', '🎦', '🈁', '🈯', '🈳',
+            '🈵', '🈴', '🈲', '🉐', '🈹', '🈺', '🈶', '🈚', '🚻', '🚹',
+            '🚺', '🚼', '⚧️', '🚾', '🛂', '🛃', '🛄', '🛅', '⚠️', '🚸',
+            '⛔', '🚫', '🚳', '🚭', '❌', '⭕', '🌐', '💯', '💢', '♨️',
+            '🚷', '🚯', '🚳', '🚱', '🔞', '📵', '🚭', '❗', '❕', '❓',
+            '❔', '‼️', '⁉️', '🔅', '🔆', '〽️', '⚠️', '🚸', '🔱', 'Ⓜ️',
+            '🌀', '💠', '©️', '®️', '™️', '#️⃣', '*️⃣', '0️⃣', '1️⃣', '2️⃣',
+            '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟', '🔢', '🔣',
+            '🔤', '🅰️', '🆎', '🅱️', '🆑', '🆘', '🆙', '🆒', '🆕', '🆖',
+            '🆗', '🆘', '🆙', '🆒', '🆕', '🆖', '🆗', '🆘', '🆙', '🆒',
+            '🆕', '🆖', '🆗', '🇦🇨', '🇦🇩', '🇦🇪', '🇦🇫', '🇦🇬', '🇦🇮', '🇦🇱', '🇦🇲', '🇦🇴', '🇦🇶',
+            '🇦🇷', '🇦🇸', '🇦🇹', '🇦🇺', '🇦🇼', '🇦🇽', '🇦🇿', '🇧🇦', '🇧🇧', '🇧🇩',
+            '🇧🇪', '🇧🇫', '🇧🇬', '🇧🇭', '🇧🇮', '🇧🇯', '🇧🇱', '🇧🇲', '🇧🇳', '🇧🇴',
+            '🇧🇶', '🇧🇷', '🇧🇸', '🇧🇹', '🇧🇻', '🇧🇼', '🇧🇾', '🇧🇿', '🇨🇦', '🇨🇨',
+            '🇨🇩', '🇨🇫', '🇨🇬', '🇨🇭', '🇨🇮', '🇨🇰', '🇨🇱', '🇨🇲', '🇨🇳', '🇨🇴',
+            '🇨🇵', '🇨🇷', '🇨🇺', '🇨🇻', '🇨🇼', '🇨🇽', '🇨🇾', '🇨🇿', '🇩🇪', '🇩🇬',
+            '🇩🇯', '🇩🇰', '🇩🇲', '🇩🇴', '🇩🇿', '🇪🇦', '🇪🇨', '🇪🇪', '🇪🇬', '🇪🇭',
+            '🇪🇷', '🇪🇸', '🇪🇹', '🇪🇺', '🇫🇮', '🇫🇯', '🇫🇰', '🇫🇲', '🇫🇴', '🇫🇷',
+            '🇬🇦', '🇬🇧', '🇬🇩', '🇬🇪', '🇬🇫', '🇬🇬', '🇬🇭', '🇬🇮', '🇬🇱', '🇬🇲',
+            '🇬🇳', '🇬🇵', '🇬🇶', '🇬🇷', '🇬🇸', '🇬🇹', '🇬🇺', '🇬🇼', '🇬🇾', '🇭🇰',
+            '🇭🇲', '🇭🇳', '🇭🇷', '🇭🇹', '🇭🇺', '🇮🇨', '🇮🇩', '🇮🇪', '🇮🇱', '🇮🇲',
+            '🇮🇳', '🇮🇴', '🇮🇶', '🇮🇷', '🇮🇸', '🇮🇹', '🇯🇪', '🇯🇲', '🇯🇴', '🇯🇵',
+            '🇰🇪', '🇰🇬', '🇰🇭', '🇰🇮', '🇰🇲', '🇰🇳', '🇰🇵', '🇰🇷', '🇰🇼', '🇰🇾',
+            '🇰🇿', '🇱🇦', '🇱🇧', '🇱🇨', '🇱🇮', '🇱🇰', '🇱🇷', '🇱🇸', '🇱🇹', '🇱🇺',
+            '🇱🇻', '🇱🇾', '🇲🇦', '🇲🇨', '🇲🇩', '🇲🇪', '🇲🇫', '🇲🇬', '🇲🇭', '🇲🇰',
+            '🇲🇱', '🇲🇲', '🇲🇳', '🇲🇴', '🇲🇵', '🇲🇶', '🇲🇷', '🇲🇸', '🇲🇹', '🇲🇺',
+            '🇲🇻', '🇲🇼', '🇲🇽', '🇲🇾', '🇲🇿', '🇳🇦', '🇳🇨', '🇳🇪', '🇳🇫', '🇳🇬',
+            '🇳🇮', '🇳🇱', '🇳🇴', '🇳🇵', '🇳🇷', '🇳🇺', '🇳🇿', '🇴🇲', '🇵🇦', '🇵🇪',
+            '🇵🇫', '🇵🇬', '🇵🇭', '🇵🇰', '🇵🇱', '🇵🇲', '🇵🇳', '🇵🇷', '🇵🇸', '🇵🇹',
+            '🇵🇼', '🇵🇾', '🇶🇦', '🇷🇪', '🇷🇴', '🇷🇸', '🇷🇺', '🇷🇼', '🇸🇦', '🇸🇧',
+            '🇸🇨', '🇸🇩', '🇸🇪', '🇸🇬', '🇸🇭', '🇸🇮', '🇸🇯', '🇸🇰', '🇸🇱', '🇸🇲',
+            '🇸🇳', '🇸🇴', '🇸🇷', '🇸🇸', '🇸🇹', '🇸🇻', '🇸🇽', '🇸🇾', '🇸🇿', '🇹🇦',
+            '🇹🇨', '🇹🇩', '🇹🇫', '🇹🇬', '🇹🇭', '🇹🇯', '🇹🇰', '🇹🇱', '🇹🇲', '🇹🇳',
+            '🇹🇴', '🇹🇷', '🇹🇹', '🇹🇻', '🇹🇼', '🇹🇿', '🇺🇦', '🇺🇬', '🇺🇲', '🇺🇳',
+            '🇺🇸', '🇺🇾', '🇺🇿', '🇻🇦', '🇻🇨', '🇻🇪', '🇻🇬', '🇻🇮', '🇻🇳', '🇻🇺',
+            '🇼🇫', '🇼🇸', '🇽🇰', '🇾🇪', '🇾🇹', '🇿🇦', '🇿🇲', '🇿🇼'
+        ];
+
+        // Game state
+        let gameState = {
+            difficulty: 'medium',
+            shuffle: false,
+            gameStarted: false,
+            memorizationStarted: false,
+            emojis: [],
+            targetEmoji: '',
+            errors: 0,
+            startTime: 0,
+            timerInterval: null,
+            currentRound: 0,
+            roundsCompleted: 0,
+            shuffledIndices: [],
+            boxPositions: [] // Array to track shuffled positions
+        };
+
+        // DOM elements
+        const mainPage = document.getElementById('main-page');
+        const gamePage = document.getElementById('game-page');
+        const resultsPage = document.getElementById('results-page');
+        const welcomeEmojis = document.getElementById('welcome-emojis');
+        const difficultyBtns = document.querySelectorAll('.difficulty-btn');
+        const shuffleBtns = document.querySelectorAll('.shuffle-btn');
+        const startGameBtn = document.getElementById('start-game-btn');
+        const startMemorizationBtn = document.getElementById('start-memorization-btn');
+        const backToMainBtn = document.getElementById('back-to-main-btn');
+        const backToMainFromResultsBtn = document.getElementById('back-to-main-from-results-btn');
+        const playAgainBtn = document.getElementById('play-again-btn');
+        const timer = document.getElementById('timer');
+        const targetEmojiBox = document.getElementById('target-emoji');
+        const emojiGrid = document.getElementById('emoji-grid');
+        const errorsCount = document.getElementById('errors-count');
+        const finalTime = document.getElementById('final-time');
+        const themeToggle = document.getElementById('theme-toggle');
+
+        // Initialize the app
+        function init() {
+            // Set up welcome emojis
+            updateWelcomeEmojis();
+            
+            // Set up event listeners using event delegation
+            document.addEventListener('click', handleDocumentClick);
+            
+            // Set default selections
+            selectDifficulty('medium');
+            selectShuffle(false);
+        }
+
+        // Handle document click events
+        function handleDocumentClick(event) {
+            const target = event.target;
+            
+            // Difficulty buttons
+            if (target.classList.contains('difficulty-btn')) {
+                selectDifficulty(target.dataset.difficulty);
+            }
+            // Shuffle buttons
+            else if (target.classList.contains('shuffle-btn')) {
+                selectShuffle(target.dataset.shuffle === 'true');
+            }
+            // Start game button
+            else if (target.id === 'start-game-btn') {
+                startGame();
+            }
+            // Start memorization button
+            else if (target.id === 'start-memorization-btn') {
+                startMemorization();
+            }
+            // Back to main button
+            else if (target.id === 'back-to-main-btn') {
+                goToMainPage();
+            }
+            // Back to main from results button
+            else if (target.id === 'back-to-main-from-results-btn') {
+                goToMainPage();
+            }
+            // Play again button
+            else if (target.id === 'play-again-btn') {
+                playAgain();
+            }
+            // Theme toggle button
+            else if (target.id === 'theme-toggle') {
+                toggleTheme();
+            }
+        }
+
+        // Update welcome emojis
+        function updateWelcomeEmojis() {
+            welcomeEmojis.innerHTML = '';
+            const randomEmojis = getRandomEmojis(12);
+            randomEmojis.forEach(emoji => {
+                const span = document.createElement('span');
+                span.textContent = emoji;
+                welcomeEmojis.appendChild(span);
+            });
+        }
+
+        // Get random emojis
+        function getRandomEmojis(count) {
+            const shuffled = [...allEmojis].sort(() => 0.5 - Math.random());
+            return shuffled.slice(0, count);
+        }
+
+        // Select difficulty
+        function selectDifficulty(difficulty) {
+            gameState.difficulty = difficulty;
+            difficultyBtns.forEach(btn => {
+                btn.classList.toggle('selected', btn.dataset.difficulty === difficulty);
+            });
+        }
+
+        // Select shuffle option
+        function selectShuffle(shuffle) {
+            gameState.shuffle = shuffle;
+            shuffleBtns.forEach(btn => {
+                btn.classList.toggle('selected', btn.dataset.shuffle === String(shuffle));
+            });
+        }
+
+        // Start game
+        function startGame() {
+            mainPage.classList.remove('active');
+            gamePage.classList.add('active');
+            
+            // Reset game state
+            gameState.gameStarted = true;
+            gameState.memorizationStarted = false;
+            gameState.errors = 0;
+            gameState.currentRound = 0;
+            gameState.roundsCompleted = 0;
+            gameState.startTime = Date.now();
+            
+            // Set up emoji grid
+            setupEmojiGrid();
+            
+            // Start timer
+            startTimer();
+            
+            // Reset target emoji
+            targetEmojiBox.textContent = '';
+            
+            // Show memorization button
+            startMemorizationBtn.style.display = 'block';
+        }
+
+        // Set up emoji grid
+        function setupEmojiGrid() {
+            emojiGrid.innerHTML = '';
+            
+            // Determine number of emojis based on difficulty
+            let emojiCount;
+            switch (gameState.difficulty) {
+                case 'easy':
+                    emojiCount = 6;
+                    break;
+                case 'medium':
+                    emojiCount = 8;
+                    break;
+                case 'hard':
+                    emojiCount = 10;
+                    break;
+            }
+            
+            // Set grid class based on difficulty
+            emojiGrid.className = `emoji-grid ${gameState.difficulty}`;
+            
+            // Get random emojis
+            gameState.emojis = getRandomEmojis(emojiCount);
+            
+            // Create shuffled indices for random target selection
+            gameState.shuffledIndices = Array.from({length: emojiCount}, (_, i) => i);
+            shuffleArray(gameState.shuffledIndices);
+            
+            // Create box positions for shuffle mode (initially in order)
+            gameState.boxPositions = Array.from({length: emojiCount}, (_, i) => i);
+            
+            // Create emoji boxes
+            for (let i = 0; i < emojiCount; i++) {
+                const box = document.createElement('div');
+                box.className = 'emoji-box';
+                box.dataset.originalIndex = i;
+                box.textContent = gameState.emojis[i];
+                
+                box.addEventListener('click', (event) => {
+                    const originalIndex = parseInt(event.currentTarget.dataset.originalIndex);
+                    selectEmoji(originalIndex);
+                });
+                
+                emojiGrid.appendChild(box);
+            }
+        }
+
+        // Shuffle array
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        // Update box order based on boxPositions
+        function updateBoxOrder() {
+            const boxes = document.querySelectorAll('.emoji-box');
+            boxes.forEach(box => {
+                const originalIndex = parseInt(box.dataset.originalIndex);
+                const orderIndex = gameState.boxPositions.indexOf(originalIndex);
+                box.style.order = orderIndex;
+            });
+        }
+
+        // Start memorization phase
+        function startMemorization() {
+            gameState.memorizationStarted = true;
+            startMemorizationBtn.style.display = 'none';
+            
+            // If shuffle is enabled, shuffle the box positions
+            if (gameState.shuffle) {
+                shuffleArray(gameState.boxPositions);
+                updateBoxOrder();
+            }
+            
+            // Flip boxes to show numbers
+            const boxes = document.querySelectorAll('.emoji-box');
+            boxes.forEach((box) => {
+                box.classList.add('flipped');
+                // Show the original position number (1-based)
+                const originalIndex = parseInt(box.dataset.originalIndex);
+                box.textContent = originalIndex + 1;
+            });
+            
+            // Set target emoji
+            setTargetEmoji();
+        }
+
+        // Set target emoji
+        function setTargetEmoji() {
+            if (gameState.currentRound >= gameState.emojis.length) {
+                // Game completed
+                endGame();
+                return;
+            }
+            
+            // Get random index from shuffled indices
+            const targetIndex = gameState.shuffledIndices[gameState.currentRound];
+            gameState.targetEmoji = gameState.emojis[targetIndex];
+            targetEmojiBox.textContent = gameState.targetEmoji;
+        }
+
+        // Select emoji
+        function selectEmoji(originalIndex) {
+            if (!gameState.memorizationStarted) return;
+            
+            const boxes = document.querySelectorAll('.emoji-box');
+            const box = Array.from(boxes).find(b => parseInt(b.dataset.originalIndex) === originalIndex);
+            
+            // Add selected class for visual feedback
+            box.classList.add('selected');
+            
+            // Get the target index for the current round
+            const targetIndex = gameState.shuffledIndices[gameState.currentRound];
+            
+            // Check if correct
+            if (originalIndex === targetIndex) {
+                // Correct
+                box.classList.add('correct');
+                // Show the original emoji of this box
+                box.textContent = gameState.emojis[originalIndex];
+                
+                // Remove classes after animation
+                setTimeout(() => {
+                    box.classList.remove('selected', 'correct');
+                    // Keep the emoji displayed
+                    box.textContent = gameState.emojis[originalIndex];
+                    // Disable click on this box
+                    box.style.pointerEvents = 'none';
+                }, 1000);
+                
+                // Move to next round
+                gameState.currentRound++;
+                gameState.roundsCompleted++;
+                setTargetEmoji();
+            } else {
+                // Incorrect
+                box.classList.add('incorrect');
+                gameState.errors++;
+                
+                // Remove classes after animation
+                setTimeout(() => {
+                    box.classList.remove('selected', 'incorrect');
+                    // Show the number again
+                    box.textContent = originalIndex + 1;
+                }, 500);
+            }
+        }
+
+        // Start timer
+        function startTimer() {
+            gameState.timerInterval = setInterval(() => {
+                const elapsed = Math.floor((Date.now() - gameState.startTime) / 1000);
+                timer.textContent = `Tiempo: ${elapsed}s`;
+            }, 1000);
+        }
+
+        // Stop timer
+        function stopTimer() {
+            clearInterval(gameState.timerInterval);
+        }
+
+        // End game
+        function endGame() {
+            stopTimer();
+            
+            // Show confetti
+            createConfetti();
+            
+            // Go to results page
+            setTimeout(() => {
+                gamePage.classList.remove('active');
+                resultsPage.classList.add('active');
+                
+                // Show results
+                const elapsed = Math.floor((Date.now() - gameState.startTime) / 1000);
+                errorsCount.textContent = gameState.errors;
+                finalTime.textContent = `${elapsed}s`;
+            }, 1500);
+        }
+
+        // Create confetti
+        function createConfetti() {
+            const colors = ['#6366f1', '#8b5cf6', '#10b981', '#ef4444', '#f59e0b', '#ec4899'];
+            
+            for (let i = 0; i < 100; i++) {
+                setTimeout(() => {
+                    const confetti = document.createElement('div');
+                    confetti.className = 'confetti';
+                    confetti.style.left = `${Math.random() * 100}%`;
+                    confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                    confetti.style.width = `${Math.random() * 10 + 5}px`;
+                    confetti.style.height = confetti.style.width;
+                    confetti.style.opacity = Math.random() * 0.8 + 0.2;
+                    document.body.appendChild(confetti);
+                    
+                    // Remove confetti after animation
+                    setTimeout(() => {
+                        confetti.remove();
+                    }, 3000);
+                }, i * 30);
+            }
+        }
+
+        // Go to main page
+        function goToMainPage() {
+            stopTimer();
+            gamePage.classList.remove('active');
+            resultsPage.classList.remove('active');
+            mainPage.classList.add('active');
+            updateWelcomeEmojis();
+        }
+
+        // Play again
+        function playAgain() {
+            resultsPage.classList.remove('active');
+            startGame();
+        }
+
+        // Toggle theme
+        function toggleTheme() {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', newTheme);
+            themeToggle.textContent = newTheme === 'dark' ? '☀️' : '🌙';
+        }
+
+        // Initialize the app when DOM is loaded
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
